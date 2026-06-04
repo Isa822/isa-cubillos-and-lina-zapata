@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>HypoTest — Hypothesis Testing Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Literata:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0a0e17;--surface:#111827;--surface2:#1a2236;
+  --border:#1e2d45;--accent:#38bdf8;--accent2:#818cf8;
+  --reject:#f87171;--fail:#34d399;
+  --text:#e2e8f0;--muted:#64748b;
+  --crit:#f59e0b;--stat:#f472b6;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Literata',Georgia,serif;font-size:15px;line-height:1.6;min-height:100vh;}
+header{padding:1.8rem 3rem 1rem;border-bottom:1px solid var(--border);display:flex;align-items:baseline;gap:1.2rem;background:linear-gradient(180deg,#0d1420,transparent);}
+header h1{font-family:'Syne',sans-serif;font-weight:800;font-size:2rem;letter-spacing:-.02em;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+header span{font-family:'DM Mono',monospace;font-size:.75rem;color:var(--muted);letter-spacing:.12em;}
+.tabs{display:flex;border-bottom:1px solid var(--border);padding:0 3rem;background:var(--surface);}
+.tab-btn{font-family:'Syne',sans-serif;font-weight:600;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;padding:.85rem 1.8rem;border:none;background:none;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;}
+.tab-btn:hover{color:var(--text);}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+.two-col{display:grid;grid-template-columns:330px 1fr;min-height:calc(100vh - 115px);}
+.left{background:var(--surface);border-right:1px solid var(--border);padding:1.6rem 1.4rem;overflow-y:auto;}
+.right{padding:1.6rem 2rem;overflow-y:auto;}
+.slabel{font-family:'DM Mono',monospace;font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent2);margin:1.3rem 0 .8rem;display:flex;align-items:center;gap:.5rem;}
+.slabel::after{content:'';flex:1;height:1px;background:var(--border);}
+.slabel:first-child{margin-top:0;}
+.prow{margin-bottom:1rem;}
+.plabel{font-family:'DM Mono',monospace;font-size:.73rem;color:var(--muted);margin-bottom:.3rem;display:flex;justify-content:space-between;}
+.plabel span{color:var(--accent);}
+.pinputs{display:flex;gap:.5rem;align-items:center;}
+input[type=range]{flex:1;-webkit-appearance:none;height:4px;background:var(--border);border-radius:2px;outline:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer;}
+input[type=number],select{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:.38rem .5rem;font-family:'DM Mono',monospace;font-size:.8rem;outline:none;transition:border-color .2s;}
+input[type=number]:focus,select:focus{border-color:var(--accent);}
+input[type=number].w{width:70px;}
+select{width:100%;padding:.5rem .6rem;cursor:pointer;}
+.modetoggle{display:flex;gap:.4rem;margin-bottom:1.2rem;}
+.mbtn{flex:1;padding:.48rem;border:1px solid var(--border);background:transparent;color:var(--muted);border-radius:6px;cursor:pointer;font-family:'Syne',sans-serif;font-weight:600;font-size:.73rem;letter-spacing:.04em;transition:all .2s;}
+.mbtn.active{background:var(--accent);color:#0a0e17;border-color:var(--accent);}
+.runbtn{width:100%;margin-top:1.1rem;padding:.75rem;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:8px;cursor:pointer;font-family:'Syne',sans-serif;font-weight:700;font-size:.88rem;letter-spacing:.06em;color:#0a0e17;transition:opacity .2s,transform .15s;}
+.runbtn:hover{opacity:.9;transform:translateY(-1px);}
+.gwrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.1rem 1rem .7rem;margin-bottom:1.3rem;}
+canvas{width:100%;display:block;}
+.rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem;margin-bottom:1.1rem;}
+.rcard{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.85rem .95rem;}
+.rcard .rl{font-family:'DM Mono',monospace;font-size:.63rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.25rem;}
+.rcard .rv{font-family:'DM Mono',monospace;font-size:1.05rem;font-weight:500;}
+.rv.ac{color:var(--accent);}
+.rv.sc{color:var(--stat);}
+.rv.cc{color:var(--crit);}
+.dbanner{border-radius:10px;padding:.9rem 1.3rem;font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:.9rem;display:flex;align-items:center;gap:.7rem;}
+.dbanner.reject{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.3);color:var(--reject);}
+.dbanner.fail{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.25);color:var(--fail);}
+.dbanner.idle{background:var(--surface);border:1px solid var(--border);color:var(--muted);}
+.cbox{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.95rem 1.1rem;font-size:.9rem;line-height:1.65;margin-bottom:.9rem;}
+.ebox{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:.85rem 1.1rem;font-size:.82rem;color:var(--muted);}
+.ebox strong{color:var(--text);font-family:'DM Mono',monospace;font-size:.75rem;}
+/* C9 */
+.dropzone{background:var(--surface2);border:2px dashed var(--border);border-radius:12px;padding:2.2rem 1.4rem;text-align:center;cursor:pointer;transition:all .25s;margin-bottom:1rem;}
+.dropzone:hover,.dropzone.drag{border-color:var(--accent);background:rgba(56,189,248,.05);}
+.dropzone .di{font-size:2.2rem;margin-bottom:.5rem;}
+.dropzone p{font-size:.83rem;color:var(--muted);}
+.dropzone strong{color:var(--accent);}
+#csvFileInput{display:none;}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:280px;color:var(--muted);gap:.5rem;font-size:.88rem;}
+.empty .ei{font-size:2.8rem;opacity:.25;}
+.infobar{background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.18);border-radius:8px;padding:.6rem 1rem;font-family:'DM Mono',monospace;font-size:.76rem;color:var(--muted);margin-bottom:1rem;}
+.infobar b{color:var(--accent);}
+.tag{display:inline-block;padding:.12rem .45rem;border-radius:4px;font-family:'DM Mono',monospace;font-size:.66rem;font-weight:500;}
+.tb{background:rgba(56,189,248,.15);color:var(--accent);}
+.tp{background:rgba(129,140,248,.15);color:var(--accent2);}
+.tg{background:rgba(52,211,153,.15);color:var(--fail);}
+.sumtable{width:100%;border-collapse:collapse;font-family:'DM Mono',monospace;font-size:.78rem;}
+.sumtable th{color:var(--muted);font-weight:400;font-size:.72rem;letter-spacing:.05em;padding:.3rem .5rem;border-bottom:1px solid var(--border);text-align:left;}
+.sumtable td{padding:.3rem .5rem;border-bottom:1px solid var(--border);}
+.sumtable td:first-child{color:var(--muted);}
+.sumtable td:not(:first-child){color:var(--text);}
+.sumwrap{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem 1.1rem;margin-bottom:1rem;}
+@media(max-width:860px){.two-col{grid-template-columns:1fr;}header{padding:1rem 1rem .7rem;}.tabs{padding:0 .8rem;}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>HypoTest</h1>
+  <span>Interactive Hypothesis Testing · G11</span>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('c8',this)">C8 — Manual Mode</button>
+  <button class="tab-btn" onclick="switchTab('c9',this)">C9 — File Upload Mode</button>
+</div>
+
+<!-- ══════════ C8 ══════════ -->
+<div id="tab-c8" class="tab-content active">
+<div class="two-col">
+<div class="left">
+
+  <div class="slabel">Test Type</div>
+  <div class="modetoggle">
+    <button class="mbtn active" id="btnProp" onclick="setMode('prop')">Proportion</button>
+    <button class="mbtn" id="btnMean" onclick="setMode('mean')">Mean</button>
+  </div>
+
+  <div class="slabel">Test Direction</div>
+  <select id="tailDir" onchange="updateAll()">
+    <option value="two">Two-tailed</option>
+    <option value="left">Left-tailed</option>
+    <option value="right">Right-tailed</option>
+  </select>
+
+  <div class="slabel">Significance Level α</div>
+  <div class="prow">
+    <div class="plabel">α <span id="vAlpha">0.05</span></div>
+    <div class="pinputs">
+      <input type="range" id="sAlpha" min="0.001" max="0.2" step="0.001" value="0.05" oninput="sp('alpha',this.value)"/>
+      <input type="number" id="nAlpha" class="w" min="0.001" max="0.2" step="0.001" value="0.05" oninput="sp('alpha',this.value)"/>
+    </div>
+  </div>
+
+  <!-- PROPORTION PARAMS -->
+  <div id="propP">
+    <div class="slabel">Proportion Parameters</div>
+    <div class="prow">
+      <div class="plabel">Benchmark p₀ <span id="vP0">0.50</span></div>
+      <div class="pinputs">
+        <input type="range" id="sP0" min="0.01" max="0.99" step="0.01" value="0.5" oninput="sp('p0',this.value)"/>
+        <input type="number" id="nP0" class="w" min="0.01" max="0.99" step="0.01" value="0.5" oninput="sp('p0',this.value)"/>
+      </div>
+    </div>
+    <div class="prow">
+      <div class="plabel">Sample p̂ <span id="vPhat">0.58</span></div>
+      <div class="pinputs">
+        <input type="range" id="sPhat" min="0.01" max="0.99" step="0.01" value="0.58" oninput="sp('phat',this.value)"/>
+        <input type="number" id="nPhat" class="w" min="0.01" max="0.99" step="0.01" value="0.58" oninput="sp('phat',this.value)"/>
+      </div>
+    </div>
+    <div class="prow">
+      <div class="plabel">Sample size n <span id="vPN">100</span></div>
+      <div class="pinputs">
+        <input type="range" id="sPN" min="10" max="1000" step="1" value="100" oninput="sp('pn',this.value)"/>
+        <input type="number" id="nPN" class="w" min="10" max="5000" step="1" value="100" oninput="sp('pn',this.value)"/>
+      </div>
+    </div>
+  </div>
+
+  <!-- MEAN PARAMS -->
+  <div id="meanP" style="display:none">
+    <div class="slabel">Mean Parameters</div>
+    <div class="prow">
+      <div class="plabel">Benchmark μ₀ <span id="vMu0">50.00</span></div>
+      <div class="pinputs">
+        <input type="range" id="sMu0" min="0" max="200" step="0.5" value="50" oninput="sp('mu0',this.value)"/>
+        <input type="number" id="nMu0" class="w" value="50" oninput="sp('mu0',this.value)"/>
+      </div>
+    </div>
+    <div class="prow">
+      <div class="plabel">Sample x̄ <span id="vXbar">54.00</span></div>
+      <div class="pinputs">
+        <input type="range" id="sXbar" min="0" max="200" step="0.5" value="54" oninput="sp('xbar',this.value)"/>
+        <input type="number" id="nXbar" class="w" value="54" oninput="sp('xbar',this.value)"/>
+      </div>
+    </div>
+    <div class="prow">
+      <div class="plabel">Std Dev σ <span id="vSd">10.00</span></div>
+      <div class="pinputs">
+        <input type="range" id="sSd" min="0.1" max="100" step="0.1" value="10" oninput="sp('sd',this.value)"/>
+        <input type="number" id="nSd" class="w" min="0.01" step="0.01" value="10" oninput="sp('sd',this.value)"/>
+      </div>
+    </div>
+    <div class="prow">
+      <div class="plabel">Sample size n <span id="vMN">30</span></div>
+      <div class="pinputs">
+        <input type="range" id="sMN" min="2" max="1000" step="1" value="30" oninput="sp('mn',this.value)"/>
+        <input type="number" id="nMN" class="w" min="2" max="5000" step="1" value="30" oninput="sp('mn',this.value)"/>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /left -->
+<div class="right">
+  <div class="gwrap"><canvas id="cvs8" height="240"></canvas></div>
+  <div class="rgrid">
+    <div class="rcard"><div class="rl">Test Statistic z</div><div class="rv sc" id="r8z">—</div></div>
+    <div class="rcard"><div class="rl">p-value</div><div class="rv ac" id="r8p">—</div></div>
+    <div class="rcard"><div class="rl">Critical Value(s)</div><div class="rv cc" id="r8c">—</div></div>
+  </div>
+  <div class="dbanner idle" id="b8"><span id="b8i">◌</span> <span id="b8t">Adjust parameters to see the decision.</span></div>
+  <div class="cbox" id="c8box">Contextual conclusion will appear here.</div>
+  <div class="ebox" id="e8box"><strong>TYPE I &amp; II ERRORS</strong><br/>Error interpretation will appear here.</div>
+</div>
+</div>
+</div>
+
+<!-- ══════════ C9 ══════════ -->
+<div id="tab-c9" class="tab-content">
+<div class="two-col">
+<div class="left">
+
+  <div class="slabel">Upload File</div>
+  <div class="dropzone" id="dz"
+    onclick="document.getElementById('csvFileInput').click()"
+    ondragover="event.preventDefault();this.classList.add('drag')"
+    ondragleave="this.classList.remove('drag')"
+    ondrop="onDrop(event)">
+    <div class="di">📂</div>
+    <p><strong>Click or drag</strong> your file here</p>
+    <p style="margin-top:.3rem;font-size:.74rem;">Accepts .xlsx or .csv · G11 datasets</p>
+  </div>
+  <input type="file" id="csvFileInput" accept=".csv,.xlsx,.xls" onchange="onFileInput(this.files[0])"/>
+
+  <div id="c9controls" style="display:none">
+    <div class="slabel">Group Column</div>
+    <select id="selGroup" onchange="onGroupChange()"></select>
+
+    <div class="slabel">Value Column</div>
+    <select id="selValue" onchange="onValueChange()"></select>
+
+    <div id="typeDetect" style="margin:.5rem 0;font-family:'DM Mono',monospace;font-size:.75rem;color:var(--muted);">
+      Detected type: <span id="typeLabel" style="color:var(--accent)">—</span>
+    </div>
+
+    <div class="slabel">Benchmark Group (H₀)</div>
+    <select id="selBench"></select>
+
+    <div class="slabel">Test Group</div>
+    <select id="selTest"></select>
+
+    <div class="slabel">Test Direction</div>
+    <select id="selTail">
+      <option value="two">Two-tailed</option>
+      <option value="left">Left-tailed</option>
+      <option value="right">Right-tailed</option>
+    </select>
+
+    <div class="slabel">Significance Level α</div>
+    <div class="prow">
+      <div class="plabel">α <span id="v9Alpha">0.05</span></div>
+      <div class="pinputs">
+        <input type="range" id="s9Alpha" min="0.001" max="0.2" step="0.001" value="0.05" oninput="sync9Alpha(this.value)"/>
+        <input type="number" id="n9Alpha" class="w" min="0.001" max="0.2" step="0.001" value="0.05" oninput="sync9Alpha(this.value)"/>
+      </div>
+    </div>
+
+    <button class="runbtn" onclick="runTest()">▶ Run Hypothesis Test</button>
+  </div>
+
+</div><!-- /left -->
+<div class="right">
+
+  <div id="c9empty" class="empty">
+    <div class="ei">📊</div>
+    <div>Upload a file to begin</div>
+    <div style="font-size:.75rem;margin-top:.2rem;">Works with dataset_1.xlsx (means) and dataset_2.xlsx (proportions)</div>
+  </div>
+
+  <div id="c9results" style="display:none">
+    <div class="infobar" id="c9info"></div>
+
+    <div class="slabel">Summary Statistics</div>
+    <div class="sumwrap" id="c9sumwrap"></div>
+
+    <div class="slabel">Normal Curve</div>
+    <div class="gwrap"><canvas id="cvs9" height="240"></canvas></div>
+
+    <div class="rgrid">
+      <div class="rcard"><div class="rl">Test Statistic z</div><div class="rv sc" id="r9z">—</div></div>
+      <div class="rcard"><div class="rl">p-value</div><div class="rv ac" id="r9p">—</div></div>
+      <div class="rcard"><div class="rl">Critical Value(s)</div><div class="rv cc" id="r9c">—</div></div>
+    </div>
+    <div class="dbanner idle" id="b9"><span id="b9i">◌</span> <span id="b9t">Run the test to see the decision.</span></div>
+    <div class="cbox" id="c9box">Conclusion will appear after running the test.</div>
+    <div class="ebox" id="e9box"><strong>TYPE I &amp; II ERRORS</strong><br/>Error interpretation will appear after running the test.</div>
+  </div>
+
+</div><!-- /right -->
+</div>
+</div>
+
+<script>
+// ─── MATH ─────────────────────────────────────
+function erf(x){
+  const a=[0.254829592,-0.284496736,1.421413741,-1.453152027,1.061405429],p=0.3275911;
+  const s=x<0?-1:1; x=Math.abs(x);
+  const t=1/(1+p*x);
+  return s*(1-((((a[4]*t+a[3])*t+a[2])*t+a[1])*t+a[0])*t*Math.exp(-x*x));
+}
+const ncdf=z=>0.5*(1+erf(z/Math.SQRT2));
+function pval(z,tail){
+  if(tail==='left')  return ncdf(z);
+  if(tail==='right') return 1-ncdf(z);
+  return 2*(1-ncdf(Math.abs(z)));
+}
+function invN(p){let lo=-10,hi=10,m;for(let i=0;i<80;i++){m=(lo+hi)/2;ncdf(m)<p?lo=m:hi=m;}return m;}
+function crits(a,tail){
+  if(tail==='two') return [invN(a/2),invN(1-a/2)];
+  if(tail==='left') return [invN(a)];
+  return [invN(1-a)];
+}
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+function stdev(a){const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1));}
+
+// ─── DRAW CURVE ───────────────────────────────
+function drawCurve(id,z,tail,cv){
+  const canvas=document.getElementById(id);
+  const W=canvas.parentElement.clientWidth-28;
+  canvas.width=W; canvas.height=240;
+  const ctx=canvas.getContext('2d');
+  const pl=46,pr=40,pt=34,pb=40,pw=W-pl-pr,ph=240-pt-pb;
+  const mn=-4.2,mx=4.2;
+  const tx=v=>pl+(v-mn)/(mx-mn)*pw;
+  const ty=v=>pt+ph*(1-v/0.42);
+  const g=v=>Math.exp(-0.5*v*v)/Math.sqrt(2*Math.PI);
+
+  // Shade p-value
+  function shade(a,b){
+    const x0=Math.max(mn,Math.min(mx,a)), x1=Math.max(mn,Math.min(mx,b));
+    if(x0>=x1)return;
+    ctx.beginPath();ctx.moveTo(tx(x0),ty(0));
+    for(let i=0;i<=300;i++){const v=x0+(x1-x0)*i/300;ctx.lineTo(tx(v),ty(g(v)));}
+    ctx.lineTo(tx(x1),ty(0));ctx.closePath();
+    ctx.fillStyle='rgba(56,189,248,0.22)';ctx.fill();
+  }
+  if(tail==='left')  shade(mn,z);
+  else if(tail==='right') shade(z,mx);
+  else { shade(mn,-Math.abs(z)); shade(Math.abs(z),mx); }
+
+  // Curve
+  ctx.beginPath();ctx.strokeStyle='#38bdf8';ctx.lineWidth=2.5;
+  for(let i=0;i<=500;i++){
+    const v=mn+(mx-mn)*i/500;
+    i===0?ctx.moveTo(tx(v),ty(g(v))):ctx.lineTo(tx(v),ty(g(v)));
+  }ctx.stroke();
+
+  // Critical lines
+  ctx.setLineDash([5,4]);ctx.lineWidth=1.8;ctx.strokeStyle='#f59e0b';
+  ctx.font='10px DM Mono,monospace';ctx.textAlign='center';ctx.fillStyle='#f59e0b';
+  for(const c of cv){
+    if(c<mn||c>mx)continue;
+    ctx.beginPath();ctx.moveTo(tx(c),pt);ctx.lineTo(tx(c),pt+ph);ctx.stroke();
+    ctx.fillText(c.toFixed(3),tx(c),pt+18);
+  }
+  ctx.setLineDash([]);
+
+  // z-stat line
+  if(z>mn&&z<mx){
+    ctx.beginPath();ctx.strokeStyle='#f472b6';ctx.lineWidth=2.5;
+    ctx.moveTo(tx(z),pt);ctx.lineTo(tx(z),pt+ph);ctx.stroke();
+    ctx.fillStyle='#f472b6';ctx.font='bold 10px DM Mono,monospace';
+    ctx.textAlign=z>=0?'left':'right';
+    ctx.fillText('z='+z.toFixed(3),tx(z)+(z>=0?4:-4),pt+10);
+  }
+
+  // Baseline
+  ctx.strokeStyle='#1e2d45';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pl,pt+ph);ctx.lineTo(W-pr,pt+ph);ctx.stroke();
+
+  // Labels
+  ctx.fillStyle='#64748b';ctx.font='11px DM Mono,monospace';ctx.textAlign='center';
+  for(const v of [-3,-2,-1,0,1,2,3]) ctx.fillText(v,tx(v),240-10);
+
+  // Legend
+  ctx.fillStyle='#f472b6';ctx.fillRect(pl,pt-22,9,9);
+  ctx.fillStyle='#e2e8f0';ctx.font='10px Literata,serif';ctx.textAlign='left';ctx.fillText('z-stat',pl+12,pt-13);
+  ctx.fillStyle='#f59e0b';ctx.fillRect(pl+64,pt-22,9,9);
+  ctx.fillStyle='#e2e8f0';ctx.fillText('critical',pl+76,pt-13);
+  ctx.fillStyle='rgba(56,189,248,.4)';ctx.fillRect(pl+132,pt-22,9,9);
+  ctx.fillStyle='#e2e8f0';ctx.fillText('p-value',pl+144,pt-13);
+}
+
+// ─── DECISION RENDER ──────────────────────────
+function renderDecision(prefix,reject,pv,alpha,z,tail){
+  const tailW={two:'two-tailed',left:'left-tailed',right:'right-tailed'}[tail];
+  const b=document.getElementById(prefix+'b');
+  const bi=document.getElementById(prefix+'bi');
+  const bt=document.getElementById(prefix+'bt');
+  const cb=document.getElementById(prefix+'box'); // wait — handled separately
+  if(reject){
+    b.className='dbanner reject';bi.textContent='✕';
+    bt.textContent=`Reject H₀  ·  p = ${pv.toFixed(5)} < α = ${alpha}`;
+  }else{
+    b.className='dbanner fail';bi.textContent='○';
+    bt.textContent=`Fail to Reject H₀  ·  p = ${pv.toFixed(5)} ≥ α = ${alpha}`;
+  }
+}
+function setConclusion(id,text){document.getElementById(id).textContent=text;}
+function setErrors(id,reject,alpha){
+  const el=document.getElementById(id);
+  if(reject){
+    el.innerHTML=`<strong>TYPE I ERROR (α = ${alpha})</strong><br>We rejected H₀, so we risk a Type I error: concluding an effect exists when it does not. Probability = α = ${alpha}.<br><br><strong>TYPE II ERROR (β)</strong><br>Not applicable here. Its risk decreases with larger n and larger effect size.`;
+  }else{
+    el.innerHTML=`<strong>TYPE II ERROR (β)</strong><br>We failed to reject H₀, so we risk a Type II error: missing a real effect. Probability depends on effect size and sample size.<br><br><strong>TYPE I ERROR (α = ${alpha})</strong><br>Not incurred here. It would occur with probability α = ${alpha} if we wrongly rejected H₀.`;
+  }
+}
+
+// ─── TABS ─────────────────────────────────────
+function switchTab(id,btn){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='c8') setTimeout(updateAll,40);
+}
+
+// ─── C8 MANUAL ────────────────────────────────
+let cmode='prop';
+function setMode(m){
+  cmode=m;
+  document.getElementById('propP').style.display=m==='prop'?'':'none';
+  document.getElementById('meanP').style.display=m==='mean'?'':'none';
+  document.getElementById('btnProp').classList.toggle('active',m==='prop');
+  document.getElementById('btnMean').classList.toggle('active',m==='mean');
+  updateAll();
+}
+const fmtMap={
+  alpha:['sAlpha','nAlpha','vAlpha',2],
+  p0:['sP0','nP0','vP0',2],phat:['sPhat','nPhat','vPhat',2],pn:['sPN','nPN','vPN',0],
+  mu0:['sMu0','nMu0','vMu0',2],xbar:['sXbar','nXbar','vXbar',2],sd:['sSd','nSd','vSd',2],mn:['sMN','nMN','vMN',0]
+};
+function sp(k,v){
+  v=parseFloat(v);
+  const [s,n,lbl,dp]=fmtMap[k];
+  document.getElementById(s).value=v;
+  document.getElementById(n).value=v;
+  document.getElementById(lbl).textContent=v.toFixed(dp);
+  updateAll();
+}
+const gv=id=>parseFloat(document.getElementById(id).value);
+
+function updateAll(){
+  const tail=document.getElementById('tailDir').value;
+  const alpha=gv('nAlpha');
+  let z;
+  if(cmode==='prop'){
+    const p0=gv('nP0'),ph=gv('nPhat'),n=gv('nPN');
+    z=(ph-p0)/Math.sqrt(p0*(1-p0)/n);
+  }else{
+    const mu0=gv('nMu0'),xb=gv('nXbar'),sd=gv('nSd'),n=gv('nMN');
+    z=(xb-mu0)/(sd/Math.sqrt(n));
+  }
+  const pv=pval(z,tail);
+  const cv=crits(alpha,tail);
+  drawCurve('cvs8',z,tail,cv);
+  document.getElementById('r8z').textContent=z.toFixed(4);
+  document.getElementById('r8p').textContent=pv.toFixed(6);
+  document.getElementById('r8c').textContent=cv.map(c=>c.toFixed(4)).join(', ');
+  const reject=pv<alpha;
+  renderDecision('b8',reject,pv,alpha,z,tail);
+  const tailW={two:'two-tailed',left:'left-tailed',right:'right-tailed'}[tail];
+  if(reject){
+    setConclusion('c8box',`There is sufficient statistical evidence at α = ${alpha} to reject H₀ (${tailW} z-test, z = ${z.toFixed(3)}, p = ${pv.toFixed(5)}). The sample data support the alternative hypothesis.`);
+  }else{
+    setConclusion('c8box',`There is insufficient statistical evidence at α = ${alpha} to reject H₀ (${tailW} z-test, z = ${z.toFixed(3)}, p = ${pv.toFixed(5)}). The data do not support the alternative hypothesis.`);
+  }
+  setErrors('e8box',reject,alpha);
+}
+updateAll();
+
+// ─── C9 FILE UPLOAD ───────────────────────────
+let allRows=[], allHeaders=[];
+
+function onDrop(e){
+  e.preventDefault();
+  document.getElementById('dz').classList.remove('drag');
+  if(e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+}
+function onFileInput(f){ if(f) loadFile(f); }
+
+function loadFile(file){
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(ext==='xlsx'||ext==='xls'){
+    loadXlsx(file);
+  }else{
+    const r=new FileReader();
+    r.onload=e=>parseCsv(e.target.result,file.name);
+    r.readAsText(file);
+  }
+}
+
+// Load SheetJS from CDN then parse
+function loadXlsx(file){
+  if(typeof XLSX!=='undefined'){ doXlsx(file); return; }
+  const s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  s.onload=()=>doXlsx(file);
+  document.head.appendChild(s);
+}
+function doXlsx(file){
+  const reader=new FileReader();
+  reader.onload=function(e){
+    const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    const rows=XLSX.utils.sheet_to_json(ws,{defval:null,raw:true});
+    if(!rows.length){alert('El archivo está vacío.');return;}
+    allHeaders=Object.keys(rows[0]);
+    // Ensure values are kept as-is (numbers stay numbers)
+    allRows=rows.map(r=>{
+      const o={};
+      allHeaders.forEach(h=>{
+        o[h]=r[h]; // keep original type
+      });
+      return o;
+    });
+    initC9(file.name);
+  };
+  reader.readAsArrayBuffer(file);
+}
+function parseCsv(text,fname){
+  const lines=text.trim().split(/\r?\n/).filter(l=>l.trim());
+  allHeaders=lines[0].split(',').map(h=>h.trim().replace(/"/g,''));
+  allRows=lines.slice(1).map(l=>{
+    const vals=l.split(',').map(v=>v.trim().replace(/"/g,''));
+    const o={};
+    allHeaders.forEach((h,i)=>{
+      const v=vals[i]??'';
+      const n=parseFloat(v);
+      o[h]=isNaN(n)?v:n; // auto-cast numbers
+    });
+    return o;
+  });
+  initC9(fname);
+}
+
+function initC9(fname){
+  // Classify each column as categorical or numeric
+  const catCols=[], numCols=[];
+  allHeaders.forEach(h=>{
+    const vals=allRows.map(r=>r[h]).filter(v=>v!==null&&v!=='');
+    const numVals=vals.filter(v=>typeof v==='number'||!isNaN(parseFloat(v)));
+    const uniqueVals=[...new Set(vals.map(String))];
+    // A column is categorical if: few unique values, or mostly strings
+    if(uniqueVals.length<=8 && numVals.length<vals.length*0.8){
+      catCols.push(h);
+    }else{
+      numCols.push(h);
+    }
+  });
+
+  // Populate group column selector (prefer categorical)
+  const gcSel=document.getElementById('selGroup');
+  gcSel.innerHTML='';
+  const groupOptions=catCols.length?catCols:allHeaders;
+  groupOptions.forEach(h=>{const o=document.createElement('option');o.value=h;o.textContent=h;gcSel.appendChild(o);});
+  // Auto-select 'group' if it exists
+  if(allHeaders.includes('group')) gcSel.value='group';
+  else gcSel.value=groupOptions[0];
+
+  // Populate value column selector (prefer numeric, exclude group col and dataset_id)
+  refreshValueCols();
+  refreshGroups();
+  detectType();
+
+  document.getElementById('c9controls').style.display='block';
+  document.getElementById('c9empty').style.display='none';
+  document.getElementById('c9results').style.display='block';
+  document.getElementById('c9info').innerHTML=
+    `<b>File:</b> ${fname} &nbsp;·&nbsp; <b>Rows:</b> ${allRows.length} &nbsp;·&nbsp; <b>Columns:</b> ${allHeaders.join(', ')}`;
+  // Clear results until test is run
+  document.getElementById('r9z').textContent='—';
+  document.getElementById('r9p').textContent='—';
+  document.getElementById('r9c').textContent='—';
+  document.getElementById('b9').className='dbanner idle';
+  document.getElementById('b9t').textContent='Configure options and click Run.';
+  document.getElementById('c9box').textContent='Conclusion will appear after running the test.';
+  document.getElementById('e9box').innerHTML='<strong>TYPE I &amp; II ERRORS</strong><br/>Error interpretation will appear after running the test.';
+  document.getElementById('c9sumwrap').innerHTML='<span style="font-family:DM Mono,monospace;font-size:.78rem;color:var(--muted);">Summary will appear after running the test.</span>';
+}
+
+function refreshValueCols(){
+  const groupCol=document.getElementById('selGroup').value;
+  const vcSel=document.getElementById('selValue');
+  const prev=vcSel.value;
+  vcSel.innerHTML='';
+
+  // Candidate value columns: exclude current group col and ID-like cols
+  const exclude=['dataset_id','id','dataset'];
+  const candidates=allHeaders.filter(h=>h!==groupCol&&!exclude.includes(h.toLowerCase()));
+  
+  // Sort: known value column names first
+  const preferred=['score','success','value','result','measure','count','grade','mark'];
+  const sorted=[
+    ...candidates.filter(h=>preferred.includes(h.toLowerCase())),
+    ...candidates.filter(h=>!preferred.includes(h.toLowerCase()))
+  ];
+
+  sorted.forEach(h=>{const o=document.createElement('option');o.value=h;o.textContent=h;vcSel.appendChild(o);});
+  
+  // Restore previous selection if still valid
+  if(prev&&sorted.includes(prev)) vcSel.value=prev;
+  else if(sorted.length) vcSel.value=sorted[0];
+}
+
+function refreshGroups(){
+  const groupCol=document.getElementById('selGroup').value;
+  const groups=[...new Set(allRows.map(r=>String(r[groupCol])).filter(Boolean))].sort();
+  
+  const bSel=document.getElementById('selBench');
+  const tSel=document.getElementById('selTest');
+  bSel.innerHTML=''; tSel.innerHTML='';
+  groups.forEach((g,i)=>{
+    const o1=document.createElement('option');o1.value=g;o1.textContent=g;bSel.appendChild(o1);
+    const o2=document.createElement('option');o2.value=g;o2.textContent=g;tSel.appendChild(o2);
+  });
+  // Default: first group as bench, second as test
+  if(groups.length>=2){ bSel.value=groups[0]; tSel.value=groups[1]; }
+}
+
+function detectType(){
+  const groupCol=document.getElementById('selGroup').value;
+  const valueCol=document.getElementById('selValue').value;
+  if(!valueCol){ document.getElementById('typeLabel').textContent='—'; return; }
+  const vals=allRows.map(r=>r[valueCol]).filter(v=>v!==null&&v!=='');
+  const numVals=vals.map(v=>typeof v==='number'?v:parseFloat(v)).filter(v=>!isNaN(v));
+  const unique=[...new Set(numVals)];
+  const isBinary=unique.length===2&&unique.every(v=>v===0||v===1);
+  document.getElementById('typeLabel').textContent=isBinary?'Proportion test (binary 0/1)':'Mean test (continuous)';
+}
+
+function onGroupChange(){ refreshValueCols(); refreshGroups(); detectType(); }
+function onValueChange(){ detectType(); }
+function sync9Alpha(v){
+  document.getElementById('s9Alpha').value=v;
+  document.getElementById('n9Alpha').value=v;
+  document.getElementById('v9Alpha').textContent=parseFloat(v).toFixed(3);
+}
+
+function runTest(){
+  const groupCol=document.getElementById('selGroup').value;
+  const valueCol=document.getElementById('selValue').value;
+  const benchGrp=document.getElementById('selBench').value;
+  const testGrp=document.getElementById('selTest').value;
+  const tail=document.getElementById('selTail').value;
+  const alpha=parseFloat(document.getElementById('n9Alpha').value);
+
+  if(!groupCol||!valueCol){ alert('Please select group and value columns.'); return; }
+  if(benchGrp===testGrp){ alert('Benchmark and test groups must be different.'); return; }
+
+  // Extract values for each group, filtering by group column
+  function getVals(grp){
+    return allRows
+      .filter(r=>String(r[groupCol])===grp)
+      .map(r=>{
+        const v=r[valueCol];
+        return typeof v==='number'?v:parseFloat(v);
+      })
+      .filter(v=>!isNaN(v));
+  }
+
+  const benchVals=getVals(benchGrp);
+  const testVals=getVals(testGrp);
+
+  if(!benchVals.length||!testVals.length){
+    alert(`No numeric data found.\nBenchmark group "${benchGrp}": ${benchVals.length} values\nTest group "${testGrp}": ${testVals.length} values\nColumn: "${valueCol}"`);
+    return;
+  }
+
+  // Detect test type
+  const allV=[...benchVals,...testVals];
+  const unique=[...new Set(allV)];
+  const isBinary=unique.length===2&&unique.every(v=>v===0||v===1);
+
+  let z, sumHtml, typeLabel;
+
+  if(isBinary){
+    // ── Proportion z-test (pooled SE) ──
+    typeLabel='Proportion Test (z)';
+    const n1=benchVals.length, n2=testVals.length;
+    const x1=benchVals.reduce((a,b)=>a+b,0);
+    const x2=testVals.reduce((a,b)=>a+b,0);
+    const p1=x1/n1, p2=x2/n2;
+    const pPool=(x1+x2)/(n1+n2);
+    const se=Math.sqrt(pPool*(1-pPool)*(1/n1+1/n2));
+    z=(p2-p1)/se;
+    sumHtml=`<table class="sumtable">
+      <tr><th>Statistic</th><th>${benchGrp} (benchmark)</th><th>${testGrp} (test)</th></tr>
+      <tr><td>n</td><td>${n1}</td><td>${n2}</td></tr>
+      <tr><td>Successes (x)</td><td>${x1}</td><td>${x2}</td></tr>
+      <tr><td>Proportion p̂</td><td>${p1.toFixed(4)}</td><td>${p2.toFixed(4)}</td></tr>
+      <tr><td>Pooled p̄</td><td colspan="2" style="text-align:center;color:var(--text)">${pPool.toFixed(4)}</td></tr>
+      <tr><td>Standard Error</td><td colspan="2" style="text-align:center;color:var(--text)">${se.toFixed(6)}</td></tr>
+    </table>`;
+  }else{
+    // ── Mean z-test (Welch unpooled SE) ──
+    typeLabel='Mean Test (z)';
+    const n1=benchVals.length, n2=testVals.length;
+    const m1=mean(benchVals), m2=mean(testVals);
+    const s1=stdev(benchVals), s2=stdev(testVals);
+    const se=Math.sqrt(s1**2/n1+s2**2/n2);
+    z=(m2-m1)/se;
+    sumHtml=`<table class="sumtable">
+      <tr><th>Statistic</th><th>${benchGrp} (benchmark)</th><th>${testGrp} (test)</th></tr>
+      <tr><td>n</td><td>${n1}</td><td>${n2}</td></tr>
+      <tr><td>Mean x̄</td><td>${m1.toFixed(4)}</td><td>${m2.toFixed(4)}</td></tr>
+      <tr><td>Std Dev s</td><td>${s1.toFixed(4)}</td><td>${s2.toFixed(4)}</td></tr>
+      <tr><td>Standard Error</td><td colspan="2" style="text-align:center;color:var(--text)">${se.toFixed(6)}</td></tr>
+    </table>`;
+  }
+
+  const pv=pval(z,tail);
+  const cv=crits(alpha,tail);
+  const reject=pv<alpha;
+  const tailW={two:'two-tailed',left:'left-tailed',right:'right-tailed'}[tail];
+
+  // Update summary
+  document.getElementById('c9sumwrap').innerHTML=
+    `<div style="margin-bottom:.6rem">
+      <span class="tag tb">${typeLabel}</span>
+      <span class="tag tp" style="margin-left:.4rem">Column: ${valueCol}</span>
+      <span class="tag tg" style="margin-left:.4rem">${benchGrp} vs ${testGrp}</span>
+    </div>`+sumHtml;
+
+  // Update result cards
+  document.getElementById('r9z').textContent=z.toFixed(4);
+  document.getElementById('r9p').textContent=pv.toFixed(6);
+  document.getElementById('r9c').textContent=cv.map(c=>c.toFixed(4)).join(', ');
+
+  // Draw curve
+  drawCurve('cvs9',z,tail,cv);
+
+  // Decision banner
+  renderDecision('b9',reject,pv,alpha,z,tail);
+
+  // Conclusion
+  const concBase=reject
+    ?`There is sufficient statistical evidence at α = ${alpha} to reject H₀ (${tailW} z-test, z = ${z.toFixed(3)}, p = ${pv.toFixed(5)}). The ${isBinary?'proportion':'mean'} of group "${testGrp}" is significantly different from that of the benchmark group "${benchGrp}".`
+    :`There is insufficient statistical evidence at α = ${alpha} to reject H₀ (${tailW} z-test, z = ${z.toFixed(3)}, p = ${pv.toFixed(5)}). The data do not show a significant difference between "${testGrp}" and "${benchGrp}".`;
+  setConclusion('c9box',concBase);
+  setErrors('e9box',reject,alpha);
+}
+
+window.addEventListener('resize',()=>{
+  if(document.getElementById('tab-c8').classList.contains('active')) updateAll();
+});
+</script>
+</body>
+</html>
